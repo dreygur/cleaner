@@ -1,5 +1,5 @@
 //! The design mockups' sample data, driven through the real state machine.
-//! Used only by `--shot` to render a screen for comparison with its PNG.
+//! Used by `--shot` and the UI tests to render each screen.
 
 use cleaner::report::{DeleteEvent, FailReason, GroupReport, RuleKind, ScanEvent, TargetReport};
 use cleaner::settings::Settings;

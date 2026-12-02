@@ -8,7 +8,7 @@ It does not touch source code, browser profiles, container volumes, or
 anything outside your home directory and attached local disks.
 
 It comes as a window app (`Cleaner.app`) and a command line tool
-(`cleaner`). Both are written in Rust; the window is built with Slint and
+(`cleaner`). Both are written in Rust; the window is built with GPUI and
 drives the same engine through `cleaner --json`. [`go/`](go/) keeps the
 earlier Go build as a reference for `make compare`.
 
@@ -152,6 +152,10 @@ transparent compression mean the space actually reclaimed can be somewhat
 lower than the figure in the report.
 
 ## Development
+
+The window compiles Metal shaders, so building it needs full Xcode selected
+with `xcode-select`, not only the command line tools. `rust-toolchain.toml`
+pins Rust 1.100.1.
 
 ```sh
 make test     # cargo test

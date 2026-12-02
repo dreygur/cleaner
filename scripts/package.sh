@@ -52,7 +52,8 @@ bundle() {
 }
 
 main() {
-  command -v lipo >/dev/null || die "lipo not found (install Xcode command line tools)"
+  command -v lipo >/dev/null || die "lipo not found (install Xcode)"
+  xcrun -f metal >/dev/null 2>&1 || die "metal not found (install full Xcode and select it with xcode-select)"
   local v zip sum
   v="$(version)"
   [[ -n "$v" ]] || die "no version in Cargo.toml"
