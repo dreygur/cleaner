@@ -1,0 +1,12 @@
+Package: cleaner
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: @ARCH@
+Maintainer: @MAINTAINER@
+Depends: @DEPENDS@
+Homepage: https://github.com/dreygur/cleaner
+Description: Disk reclaimer for development machines
+ Finds build output, package caches and container leftovers that a tool
+ can rebuild or download again, and deletes the ones you pick. Ships the
+ cleaner command and the Cleaner window.

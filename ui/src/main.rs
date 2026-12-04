@@ -20,6 +20,10 @@ use crate::theme::{WINDOW_H, WINDOW_W};
 
 actions!(cleaner, [Quit, CloseWindow, OpenSettings, Back]);
 
+/// Same as the macOS bundle id and packaging/linux/com.dreygur.cleaner.desktop.in.
+#[cfg(target_os = "linux")]
+const APP_ID: &str = "com.dreygur.cleaner";
+
 /// Where the traffic lights sit, centered in the 44px title bar.
 const LIGHTS_AT: (f32, f32) = (16., 15.);
 
@@ -57,6 +61,9 @@ fn window_options(cx: &App) -> WindowOptions {
         // second title bar above the app's own.
         #[cfg(target_os = "linux")]
         window_decorations: Some(gpui::WindowDecorations::Client),
+        // Matches the desktop entry, so the launcher's icon shows on the window.
+        #[cfg(target_os = "linux")]
+        app_id: Some(APP_ID.into()),
         ..Default::default()
     }
 }

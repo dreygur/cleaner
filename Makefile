@@ -3,6 +3,9 @@ PREFIX ?= $(HOME)/.local/bin
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 APPDIR ?= /Applications
+OS := $(shell uname -s)
+# Where install-app puts the Linux binaries, launcher and icon.
+LINUX_PREFIX ?= $(HOME)/.local
 
 .PHONY: build test lint install clean scan ui package install-app go-build go-test compare
 
@@ -24,6 +27,15 @@ install: build
 	mkdir -p $(PREFIX)
 	install -m 0755 target/release/$(BINARY) $(PREFIX)/$(BINARY)
 
+ifeq ($(OS),Linux)
+# dist/cleaner-<v>-linux-<machine>.tar.gz and dist/cleaner_<v>_<arch>.deb.
+package:
+	scripts/package-linux.sh
+
+# Binaries, launcher and icon under LINUX_PREFIX.
+install-app:
+	scripts/package-linux.sh install $(LINUX_PREFIX)
+else
 # dist/Cleaner.app, the release zip and Casks/cleaner.rb for it.
 package:
 	scripts/package.sh
@@ -33,6 +45,7 @@ package:
 install-app: package
 	rm -rf $(APPDIR)/Cleaner.app
 	ditto dist/Cleaner.app $(APPDIR)/Cleaner.app
+endif
 
 scan: build
 	./target/release/$(BINARY) --dry-run

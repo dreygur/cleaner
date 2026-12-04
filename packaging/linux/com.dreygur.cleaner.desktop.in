@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Cleaner
+Comment=Clear build output and caches that tools can rebuild
+Exec=@EXEC@
+Icon=com.dreygur.cleaner
+Terminal=false
+Categories=Utility;
+Keywords=disk;space;cache;build;clean;
+StartupWMClass=com.dreygur.cleaner

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Builds packaging/AppIcon.icns from the drawing in packaging/make_icon.swift.
+# Builds packaging/AppIcon.icns and the Linux icon from the drawing in packaging/make_icon.swift.
 #
 #   scripts/make-icon.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/packaging/AppIcon.icns"
+LINUX_ICON="$ROOT/packaging/linux/com.dreygur.cleaner.png"
 SIZES=(16 32 128 256 512)
 
 work="$(mktemp -d)"
@@ -22,3 +23,6 @@ done
 
 iconutil -c icns "$set" -o "$OUT"
 echo "[+] $OUT"
+
+cp "$set/icon_512x512.png" "$LINUX_ICON"
+echo "[+] $LINUX_ICON"
