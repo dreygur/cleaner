@@ -4,8 +4,10 @@ A disk reclaimer for macOS and Linux development machines. It finds build output
 package caches, and downloaded dependencies (the things a tool can rebuild),
 measures them, and deletes only what you approve.
 
-It does not touch source code, browser profiles, container volumes, or
-anything outside your home directory and attached local disks.
+It does not touch source code or browser profiles, and deletes files only
+in your home directory, attached local disks and the system temp folders.
+Docker and Podman data goes only through their own prune commands, and
+images and volumes only when you ask for them by name.
 
 It comes as a window app (`Cleaner.app` on macOS, `cleaner-ui` on Linux) and
 a command line tool (`cleaner`). Both are written in Rust; the window is built with GPUI and
@@ -127,6 +129,23 @@ regeneration note, shown alongside its size in every report.
 | `cargo-registry` | Downloaded crate sources | `cargo fetch` (needs network) |
 | `xcode-derived` | Xcode DerivedData (macOS) | Rebuilt by Xcode |
 | `trash` | Trash | Nothing, this is a permanent delete |
+| `temp` | Your own entries in `/tmp` and `$TMPDIR` untouched for 3 days | Apps recreate them when needed |
+| `docker-cache` | Docker stopped containers and build cache | Next `docker build` |
+| `docker-images` | Docker images no container uses (opt in) | `docker pull` (needs network) |
+| `docker-volumes` | Docker volumes no container uses (opt in) | Nothing, volume data is gone for good |
+| `podman-cache` | Podman stopped containers and dangling images | Next `podman build` |
+| `podman-images` | Podman images no container uses (opt in) | `podman pull` (needs network) |
+| `podman-volumes` | Podman volumes no container uses (opt in) | Nothing, volume data is gone for good |
+
+Opt in rules run on the command line only when named in `--only`, so
+`--yes` never prunes images or volumes by itself. The window lists them but
+leaves them out of "Select all safe groups", along with `trash` and
+`cargo-registry`.
+
+The container rules call the engine's own CLI (`system prune`,
+`image prune`, `volume prune`), since the data sits inside its VM or root
+owned storage. They show up only when `docker` or `podman` is installed and
+running.
 
 On Linux the caches live where each tool puts them under `~/.cache` and
 `~/.local/share` (or `$XDG_CACHE_HOME` and `$XDG_DATA_HOME`), and the Trash
@@ -169,10 +188,13 @@ are enforced on every path, immediately before it is removed:
 - Cache directories are emptied but kept, so the owning tool still finds
   them. Build artifact directories are removed whole, since they are
   recreated as a unit.
+- In the temp folders an entry goes only when it belongs to you, nothing in
+  it changed for 3 days, and no socket sits anywhere inside it.
 - A failure on one path does not stop the remaining paths in its group.
 
-Chrome's *profile* (history, passwords, extensions) and container or VM
-volumes are deliberately outside every rule.
+Chrome's *profile* (history, passwords, extensions) is deliberately outside
+every rule. Container volumes are reached only through the opt in volume
+rules above.
 
 ## Reported sizes
 
