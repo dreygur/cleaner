@@ -2,7 +2,7 @@
 # Builds the Linux release: a tarball with both binaries, the desktop entry
 # and the icon, and a .deb with the same files under /usr.
 #
-#   scripts/package-linux.sh                -> dist/cleaner-<v>-linux-<machine>.tar.gz, dist/cleaner_<v>_<arch>.deb
+#   scripts/package-linux.sh                -> dist/cleaner-<v>-linux-<machine>.tar.gz, dist/cleaner_<v>_<arch>.deb, Formula/cleaner.rb
 #   scripts/package-linux.sh install ~/.local -> the same files under ~/.local, launcher included
 #
 # The .deb maintainer comes from MAINTAINER, else from git config.
@@ -58,6 +58,16 @@ tarball() {
   tar -C "$DIST" -czf "$DIST/$name.tar.gz" "$name"
   rm -rf "${DIST:?}/$name"
   echo "[+] $DIST/$name.tar.gz"
+}
+
+# Homebrew on Linux takes formulae only, so the tarball gets one beside
+# the macOS cask.
+formula() {
+  local v="$1" sum
+  sum="$(sha256sum "$DIST/cleaner-$v-linux-$(uname -m).tar.gz" | awk '{print $1}')"
+  mkdir -p "$ROOT/Formula"
+  sed -e "s/@VERSION@/$v/g" -e "s/@SHA256@/$sum/g" "$ROOT/packaging/cleaner-formula.rb.in" >"$ROOT/Formula/cleaner.rb"
+  echo "[+] $ROOT/Formula/cleaner.rb (sha256 $sum), commit it with the release"
 }
 
 maintainer() {
@@ -132,6 +142,7 @@ main() {
   mkdir -p "$DIST"
   build
   tarball "$v"
+  formula "$v"
   deb "$v"
 }
 

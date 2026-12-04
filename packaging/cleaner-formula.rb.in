@@ -1,0 +1,20 @@
+# Linux only; macOS installs the app through the cask of the same name.
+class Cleaner < Formula
+  desc "Frees disk space by deleting build output and caches that tools can rebuild"
+  homepage "https://github.com/dreygur/cleaner"
+  url "https://github.com/dreygur/cleaner/releases/download/v@VERSION@/cleaner-@VERSION@-linux-x86_64.tar.gz"
+  sha256 "@SHA256@"
+  license "MIT"
+
+  depends_on arch: :x86_64
+  depends_on :linux
+
+  def install
+    bin.install "bin/cleaner", "bin/cleaner-ui"
+    share.install "share/applications", "share/icons"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/cleaner --version")
+  end
+end
