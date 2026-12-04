@@ -129,6 +129,10 @@ pub fn review(v: &ReviewView, cx: &mut Context<Root>) -> impl IntoElement {
                 )
                 .child(counts)
                 .child(
+                    Button::new("scan-again", view::SCAN_AGAIN, Kind::Secondary)
+                        .on_press(act(cx, |r| r.rescan())),
+                )
+                .child(
                     Button::new("delete", v.delete_label.clone(), Kind::Danger)
                         .disabled(!v.can_delete)
                         .on_press(act(cx, |r| r.app.open_confirm())),

@@ -499,6 +499,17 @@ mod tests {
     }
 
     #[gpui::test]
+    fn scan_again_from_review_starts_a_scan(cx: &mut TestAppContext) {
+        let (root, cx) = open("3-review", cx);
+        click(cx, "scan-again");
+        assert_eq!(screen(&root, cx), Screen::Scanning);
+        root.read_with(cx, |r, _| {
+            assert!(r.app.groups.is_empty());
+            assert!(r.child.is_none(), "a demo starts no engine");
+        });
+    }
+
+    #[gpui::test]
     fn settings_icon_opens_settings(cx: &mut TestAppContext) {
         let (root, cx) = open("3-review", cx);
         click(cx, "settings");
