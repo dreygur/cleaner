@@ -7,7 +7,7 @@ OS := $(shell uname -s)
 # Where install-app puts the Linux binaries, launcher and icon.
 LINUX_PREFIX ?= $(HOME)/.local
 
-.PHONY: build test lint install clean scan ui package install-app go-build go-test compare
+.PHONY: build test lint a11y install clean scan ui package install-app go-build go-test compare
 
 build:
 	cargo build --release
@@ -17,6 +17,11 @@ test:
 
 lint:
 	cargo clippy --workspace --all-targets
+
+# Linux only: drives the window through AT-SPI, as a screen reader would.
+a11y:
+	cargo build --workspace
+	scripts/a11y_test.py
 
 # The window runs the engine binary that sits next to it.
 ui:
