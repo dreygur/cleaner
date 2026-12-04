@@ -60,7 +60,7 @@ Homebrew on Linux installs the same tarball from the formula in this tap:
 ```sh
 brew tap dreygur/cleaner https://github.com/dreygur/cleaner
 brew trust dreygur/cleaner
-brew install dreygur/cleaner/cleaner
+brew install --formula dreygur/cleaner/cleaner
 ```
 
 ### From source
