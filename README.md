@@ -1,14 +1,14 @@
 # Cleaner
 
-A disk reclaimer for macOS development machines. It finds build output,
+A disk reclaimer for macOS and Linux development machines. It finds build output,
 package caches, and downloaded dependencies (the things a tool can rebuild),
 measures them, and deletes only what you approve.
 
 It does not touch source code, browser profiles, container volumes, or
 anything outside your home directory and attached local disks.
 
-It comes as a window app (`Cleaner.app`) and a command line tool
-(`cleaner`). Both are written in Rust; the window is built with GPUI and
+It comes as a window app (`Cleaner.app` on macOS, `cleaner-ui` on Linux) and
+a command line tool (`cleaner`). Both are written in Rust; the window is built with GPUI and
 drives the same engine through `cleaner --json`. [`go/`](go/) keeps the
 earlier Go build as a reference for `make compare`.
 
@@ -21,6 +21,8 @@ earlier Go build as a reference for `make compare`.
 | ![Done, space freed](docs/screenshots/done.png) | ![Where Cleaner looks](docs/screenshots/settings.png) |
 
 ## Install
+
+### macOS
 
 With Homebrew, this installs `Cleaner.app` and puts `cleaner` on your PATH.
 Apple Silicon only for now. The cask lives in this repo, so tap it by URL.
@@ -41,12 +43,31 @@ yourself, do the same:
 xattr -dr com.apple.quarantine /Applications/Cleaner.app
 ```
 
-From source:
+### Linux
+
+x86_64 builds need glibc 2.43 or newer. Each
+[release](https://github.com/dreygur/cleaner/releases) has a `.deb` and a
+tarball with `cleaner`, `cleaner-ui`, a desktop entry and the icon:
+
+```sh
+sudo apt install ./cleaner_0.3.1_amd64.deb
+```
+
+Homebrew on Linux installs the same tarball from the formula in this tap:
+
+```sh
+brew tap dreygur/cleaner https://github.com/dreygur/cleaner
+brew trust dreygur/cleaner
+brew install dreygur/cleaner/cleaner
+```
+
+### From source
 
 ```sh
 git clone git@github.com:dreygur/cleaner.git
 cd cleaner
-make install-app      # builds Cleaner.app into /Applications
+make install-app      # macOS: Cleaner.app into /Applications
+                      # Linux: binaries, launcher and icon under ~/.local
 make install          # builds the CLI into ~/.local/bin/cleaner
 ```
 
@@ -104,23 +125,29 @@ regeneration note, shown alongside its size in every report.
 | `js-tool-cache` | node-gyp and TypeScript caches | Refetched on demand |
 | `chrome-cache` | Chrome on-disk HTTP cache (profile untouched) | Refills as you browse |
 | `cargo-registry` | Downloaded crate sources | `cargo fetch` (needs network) |
-| `xcode-derived` | Xcode DerivedData | Rebuilt by Xcode |
+| `xcode-derived` | Xcode DerivedData (macOS) | Rebuilt by Xcode |
 | `trash` | Trash | Nothing, this is a permanent delete |
 
+On Linux the caches live where each tool puts them under `~/.cache` and
+`~/.local/share` (or `$XDG_CACHE_HOME` and `$XDG_DATA_HOME`), and the Trash
+is `~/.local/share/Trash`.
+
 Build artifacts are searched across your whole home directory and every
-attached disk under `/Volumes` that is local and writable, so external and
-removable drives are included. Override with `--roots`.
+attached disk that is local and writable, so external and removable drives
+are included: disks under `/Volumes` on macOS, and under `/media`,
+`/run/media` and `/mnt` on Linux. Override with `--roots`.
 
 The search stays out of:
 
 - `~/Library`, `~/Applications`, `~/Pictures`, `~/Movies`, `~/Music`,
-  `~/Public`, and the Go module cache in `~/go/pkg`
+  `~/Public`, and the Go module cache in `~/go/pkg`; on Linux `~/snap`,
+  `~/Pictures`, `~/Videos`, `~/Music`, `~/Public` and `~/go/pkg`
 - hidden directories directly under a search root (`~/.nvm`, `~/.cargo`),
   whose dependencies belong to installed tools; hidden directories deeper in
   a project are searched
 - every `.git` directory
 - other filesystems mounted inside a root, such as `~/OrbStack`
-- network shares, read only disk images, and Time Machine disks
+- network shares, read only disks and images, and Time Machine disks
 
 ## Safety
 
@@ -131,6 +158,8 @@ are enforced on every path, immediately before it is removed:
   rejected.
 - `$HOME` itself is rejected, as are `Documents`, `Desktop`, `Downloads`,
   `Pictures`, `Movies`, `Music`, `Library`, `Applications`, and `Public`.
+  On Linux the list is `Documents`, `Desktop`, `Downloads`, `Pictures`,
+  `Videos`, `Music`, `Templates`, `Public` and `snap`.
 - The root of an attached disk is rejected.
 - Symlinks are rejected, so a link can never be followed somewhere it
   should not reach.
@@ -153,16 +182,19 @@ lower than the figure in the report.
 
 ## Development
 
-The window compiles Metal shaders, so building it needs full Xcode selected
-with `xcode-select`, not only the command line tools. `rust-toolchain.toml`
-pins Rust 1.100.1.
+On macOS the window compiles Metal shaders, so building it needs full Xcode
+selected with `xcode-select`, not only the command line tools. On Linux it
+needs `libxkbcommon-dev`, `libxkbcommon-x11-dev` and `libxcb1-dev`, and
+`make package` needs `dpkg-dev`. `rust-toolchain.toml` pins Rust 1.100.1.
 
 ```sh
 make test     # cargo test
 make lint     # cargo clippy
 make build    # builds target/release/cleaner
 make ui       # builds and opens the window
-make package  # dist/Cleaner.app, the release zip and Casks/cleaner.rb
+make package  # macOS: dist/Cleaner.app, the release zip and Casks/cleaner.rb
+              # Linux: the tarball, the .deb and Formula/cleaner.rb
+make a11y     # Linux: drives the window through AT-SPI, as a screen reader would
 make compare  # benchmarks the Rust build against the Go build in go/
 ```
 
