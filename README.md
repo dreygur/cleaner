@@ -63,6 +63,10 @@ brew trust dreygur/cleaner
 brew install --formula dreygur/cleaner/cleaner
 ```
 
+App launchers don't look in Homebrew's `share` directory. To find Cleaner in
+the app search, run the `ln` commands that `brew info cleaner` prints under
+Caveats.
+
 ### From source
 
 ```sh

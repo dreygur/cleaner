@@ -14,6 +14,19 @@ class Cleaner < Formula
   def install
     bin.install "bin/cleaner", "bin/cleaner-ui"
     share.install "share/applications", "share/icons"
+    # The desktop session's PATH has no Homebrew in it.
+    inreplace share/"applications/com.dreygur.cleaner.desktop",
+              "Exec=cleaner-ui", "Exec=#{opt_bin}/cleaner-ui"
+  end
+
+  def caveats
+    <<~EOS
+      Desktop launchers do not look in #{HOMEBREW_PREFIX}/share. To find
+      Cleaner in the app search, link its launcher and icon:
+        mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/512x512/apps
+        ln -sf #{opt_share}/applications/com.dreygur.cleaner.desktop ~/.local/share/applications/
+        ln -sf #{opt_share}/icons/hicolor/512x512/apps/com.dreygur.cleaner.png ~/.local/share/icons/hicolor/512x512/apps/
+    EOS
   end
 
   test do
