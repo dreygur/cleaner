@@ -3,6 +3,8 @@ class Cleaner < Formula
   desc "Frees disk space by deleting build output and caches that tools can rebuild"
   homepage "https://github.com/dreygur/cleaner"
   url "https://github.com/dreygur/cleaner/releases/download/v@VERSION@/cleaner-@VERSION@-linux-x86_64.tar.gz"
+  # Stated, since Homebrew reads 86.64 out of x86_64 in the URL.
+  version "@VERSION@"
   sha256 "@SHA256@"
   license "MIT"
 
