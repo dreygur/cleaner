@@ -2017,7 +2017,7 @@ dependencies = [
 [[package]]
 name = "gpui-lens"
 version = "0.0.1"
-source = "git+https://github.com/dreygur/gpui-lens?rev=aa141b6e5c0f47f1e24dba4c01cccd13b534bcca#aa141b6e5c0f47f1e24dba4c01cccd13b534bcca"
+source = "git+ssh://git@github.com/dreygur/gpui-lens.git?rev=aa141b6e5c0f47f1e24dba4c01cccd13b534bcca#aa141b6e5c0f47f1e24dba4c01cccd13b534bcca"
 dependencies = [
  "async-tungstenite",
  "futures",
@@ -2035,7 +2035,7 @@ dependencies = [
 [[package]]
 name = "gpui-lens-derive"
 version = "0.0.1"
-source = "git+https://github.com/dreygur/gpui-lens?rev=aa141b6e5c0f47f1e24dba4c01cccd13b534bcca#aa141b6e5c0f47f1e24dba4c01cccd13b534bcca"
+source = "git+ssh://git@github.com/dreygur/gpui-lens.git?rev=aa141b6e5c0f47f1e24dba4c01cccd13b534bcca#aa141b6e5c0f47f1e24dba4c01cccd13b534bcca"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2045,7 +2045,7 @@ dependencies = [
 [[package]]
 name = "gpui-lens-protocol"
 version = "0.0.1"
-source = "git+https://github.com/dreygur/gpui-lens?rev=aa141b6e5c0f47f1e24dba4c01cccd13b534bcca#aa141b6e5c0f47f1e24dba4c01cccd13b534bcca"
+source = "git+ssh://git@github.com/dreygur/gpui-lens.git?rev=aa141b6e5c0f47f1e24dba4c01cccd13b534bcca#aa141b6e5c0f47f1e24dba4c01cccd13b534bcca"
 dependencies = [
  "libc",
  "serde",
