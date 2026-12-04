@@ -6,7 +6,7 @@ name = "cleaner"
 version = "0.3.0"
 edition = "2024"
 license = "MIT"
-description = "Disk reclaimer for macOS development machines"
+description = "Disk reclaimer for macOS and Linux development machines"
 
 [lib]
 name = "cleaner"

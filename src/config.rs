@@ -69,6 +69,7 @@ const DF_VOLUMES: &[&str] = &["Local Volumes"];
 /// covered by the fixed rules and holds app data, the media folders hold
 /// photo and music libraries that are slow to walk and never hold builds, and
 /// go/pkg is the read only Go module cache.
+#[cfg(target_os = "macos")]
 const PRUNED_HOME_DIRS: &[&str] = &[
     "Library",
     "Applications",
@@ -78,6 +79,53 @@ const PRUNED_HOME_DIRS: &[&str] = &[
     "Public",
     "go/pkg",
 ];
+
+/// Linux keeps caches and app data in hidden folders the walk already
+/// skips. snap holds per app data, and the rest match the macOS list.
+#[cfg(target_os = "linux")]
+const PRUNED_HOME_DIRS: &[&str] = &["snap", "Pictures", "Videos", "Music", "Public", "go/pkg"];
+
+/// Where one OS keeps the per user caches the fixed rules empty.
+struct Places {
+    caches: PathBuf,
+    pnpm_store: PathBuf,
+    chrome: PathBuf,
+    trash: PathBuf,
+}
+
+#[cfg(target_os = "macos")]
+fn places(home: &Path) -> Places {
+    let lib = home.join("Library");
+    let caches = lib.join("Caches");
+    Places {
+        pnpm_store: lib.join("pnpm/store"),
+        chrome: caches.join("Google"),
+        trash: home.join(".Trash"),
+        caches,
+    }
+}
+
+/// An XDG base directory: the variable's value when it is absolute, as the
+/// spec requires, else fallback under home.
+#[cfg(target_os = "linux")]
+fn xdg(home: &Path, value: Option<std::ffi::OsString>, fallback: &str) -> PathBuf {
+    value
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home.join(fallback))
+}
+
+#[cfg(target_os = "linux")]
+fn places(home: &Path) -> Places {
+    let caches = xdg(home, std::env::var_os("XDG_CACHE_HOME"), ".cache");
+    let data = xdg(home, std::env::var_os("XDG_DATA_HOME"), ".local/share");
+    Places {
+        pnpm_store: data.join("pnpm/store"),
+        chrome: caches.join("google-chrome"),
+        trash: data.join("Trash"),
+        caches,
+    }
+}
 
 /// Absolute directories the artifact search never enters.
 pub fn search_prune(home: &Path) -> Vec<PathBuf> {
@@ -167,8 +215,8 @@ fn engine(
 /// The full rule set for one machine. Every rule targets data that a tool
 /// can rebuild or download again, so nothing here is a source of truth.
 pub fn rules(home: &Path, search_roots: &[PathBuf]) -> Vec<Rule> {
-    let lib = home.join("Library");
-    let caches = lib.join("Caches");
+    let at = places(home);
+    let caches = &at.caches;
     let prune = search_prune(home);
     let roots = search_roots;
     let docker = container::find(home, DOCKER);
@@ -192,7 +240,7 @@ pub fn rules(home: &Path, search_roots: &[PathBuf]) -> Vec<Rule> {
         fixed(RULE_GO_BUILD, "Go build cache", Run("go build"),
             vec![caches.join("go-build")]),
         fixed(RULE_PNPM_STORE, "pnpm package store", Run("pnpm install"),
-            vec![caches.join("pnpm"), lib.join("pnpm").join("store")]),
+            vec![caches.join("pnpm"), at.pnpm_store.clone()]),
         fixed(RULE_BREW_CACHE, "Downloaded Homebrew bottles", Auto("Homebrew downloads them again when needed"),
             vec![caches.join("Homebrew")]),
         fixed(RULE_PIP_CACHE, "pip wheel cache", Auto("pip downloads it again on the next install"),
@@ -200,17 +248,18 @@ pub fn rules(home: &Path, search_roots: &[PathBuf]) -> Vec<Rule> {
         fixed(RULE_JS_TOOL_CACHE, "node-gyp and TypeScript caches", Auto("Downloaded again when needed"),
             vec![caches.join("node-gyp"), caches.join("typescript")]),
         fixed(RULE_CHROME_CACHE, "Chrome on-disk HTTP cache (profile untouched)", Auto("Chrome refills it as you browse"),
-            vec![caches.join("Google")]),
+            vec![at.chrome.clone()]),
         fixed(RULE_CARGO_REGISTRY, "Downloaded crate sources", Run("cargo fetch"),
             vec![
                 home.join(".cargo/registry/cache"),
                 home.join(".cargo/registry/src"),
                 home.join(".cargo/git/checkouts"),
             ]),
+        #[cfg(target_os = "macos")]
         fixed(RULE_XCODE_DERIVED, "Xcode DerivedData", Auto("Xcode rebuilds it on the next build"),
-            vec![lib.join("Developer/Xcode/DerivedData")]),
+            vec![home.join("Library/Developer/Xcode/DerivedData")]),
         fixed(RULE_TRASH, "Trash", Auto("Nothing brings it back, this is a permanent delete"),
-            vec![home.join(".Trash")]),
+            vec![at.trash.clone()]),
         temp,
 
         engine(RULE_DOCKER_CACHE, "Docker stopped containers and build cache", Auto("Rebuilt on the next docker build"),
@@ -226,4 +275,33 @@ pub fn rules(home: &Path, search_roots: &[PathBuf]) -> Vec<Rule> {
         engine(RULE_PODMAN_VOLUMES, "Podman volumes no container uses", Auto("Nothing brings it back, volume data is gone for good"),
             &podman, PODMAN_VOLUMES_CMDS, DF_VOLUMES, Safety::OptIn),
     ]
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    fn paths_of(rules: &[Rule], id: &str) -> Vec<PathBuf> {
+        rules.iter().find(|r| r.id == id).unwrap().paths.clone()
+    }
+
+    #[test]
+    fn xdg_takes_only_absolute_values() {
+        let home = Path::new("/h");
+        assert_eq!(xdg(home, Some("/c".into()), ".cache"), PathBuf::from("/c"));
+        assert_eq!(xdg(home, Some("rel".into()), ".cache"), PathBuf::from("/h/.cache"));
+        assert_eq!(xdg(home, None, ".cache"), PathBuf::from("/h/.cache"));
+    }
+
+    #[test]
+    fn rules_point_at_linux_places() {
+        let home = Path::new("/h");
+        let at = places(home);
+        let rules = rules(home, &[]);
+
+        assert_eq!(paths_of(&rules, RULE_PIP_CACHE), [at.caches.join("pip")]);
+        assert_eq!(paths_of(&rules, RULE_TRASH), [at.trash]);
+        assert!(rules.iter().all(|r| r.id != RULE_XCODE_DERIVED));
+        assert!(search_prune(home).contains(&home.join("snap")));
+    }
 }

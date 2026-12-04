@@ -17,7 +17,7 @@ use cleaner::{config, scan, volumes};
 /// Hides targets too small to be worth a decision.
 const MIN_REPORT_SIZE: u64 = 1 << 20;
 
-/// Disk reclaimer for macOS development machines.
+/// Disk reclaimer for macOS and Linux development machines.
 #[derive(Parser)]
 #[command(name = "cleaner", version)]
 struct Cli {
@@ -226,7 +226,7 @@ fn run_json(cli: &Cli, home: &Path, mounts: Vec<PathBuf>, roots: &[PathBuf], rul
 fn run(cli: Cli) -> Result<(), String> {
     let home = std::env::home_dir().ok_or("cannot resolve home directory")?;
     let settings = Settings::load(&home.join(CONFIG_PATH)).map_err(|e| e.to_string())?;
-    let mounts = volumes::list(Path::new(volumes::MOUNT_DIR));
+    let mounts = volumes::disks();
     let roots = resolve_roots(&home, &mounts, &settings, &cli.roots);
     let all = config::rules(&home, &roots);
 

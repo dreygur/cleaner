@@ -286,13 +286,14 @@ mod tests {
         scan_json(&plan, &rules, &[], &out);
         let got: Vec<ScanEvent> = events(out.into_inner());
 
-        assert!(matches!(got.first(), Some(ScanEvent::Started { free: 7, rules: 13, .. })));
+        let n = rules.len();
+        assert!(matches!(got.first(), Some(ScanEvent::Started { free: 7, rules, .. }) if *rules == n));
         assert!(matches!(got.last(), Some(ScanEvent::Finished { .. })));
         let measured = got
             .iter()
             .filter(|e| matches!(e, ScanEvent::Group { .. } | ScanEvent::Empty { .. }))
             .count();
-        assert_eq!(measured, 13);
+        assert_eq!(measured, n);
         let group = got
             .iter()
             .find_map(|e| match e {

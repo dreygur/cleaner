@@ -13,9 +13,15 @@ use crate::walker::GIT_DIR;
 
 /// Directories directly under home that hold user data and must never be
 /// deleted, even if a rule somehow names one.
+#[cfg(target_os = "macos")]
 const PROTECTED_NAMES: &[&str] = &[
     "Documents", "Desktop", "Downloads", "Pictures", "Movies", "Music",
     "Library", "Applications", "Public",
+];
+#[cfg(target_os = "linux")]
+const PROTECTED_NAMES: &[&str] = &[
+    "Documents", "Desktop", "Downloads", "Pictures", "Videos", "Music",
+    "Templates", "Public", "snap",
 ];
 
 /// Everywhere deletion may happen: the home directory, under its own guards,

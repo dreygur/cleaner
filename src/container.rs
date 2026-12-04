@@ -1,5 +1,6 @@
 //! Docker and Podman keep images, volumes and build cache inside a VM disk
-//! image, so space comes back only through their own CLI. Both print the
+//! image on macOS and in root owned storage on Linux, so space comes back
+//! only through their own CLI. Both print the
 //! same `system df` rows and take the same prune commands.
 
 use std::path::{Path, PathBuf};
@@ -21,9 +22,10 @@ const UNITS: &[(&str, f64)] = &[
 ];
 
 /// Places the docker and podman CLIs land, since a GUI app starts with a
-/// PATH that holds none of them.
+/// PATH that holds none of them. Linux packages install to /usr/bin.
 const BIN_DIRS: &[&str] = &[
     "/usr/local/bin",
+    "/usr/bin",
     "/opt/homebrew/bin",
     "/Applications/Docker.app/Contents/Resources/bin",
     "/opt/podman/bin",

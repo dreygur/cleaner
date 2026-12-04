@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use super::chrome::card;
-use crate::root::{Root, act};
+use crate::root::{Root, act, act_cx};
 use crate::theme::{self, Mode, c, gutter};
 use crate::view::{self, FolderRow, Seg, SettingsView};
 use crate::widgets::{Button, Kind, Segment, Switch, mono, overline, segmented, segs};
@@ -132,7 +132,7 @@ pub fn settings(v: &SettingsView, theme: Mode, cx: &mut Context<Root>) -> impl I
                 )
                 .child(
                     Button::new("add-folder", view::ADD_FOLDER, Kind::Secondary)
-                        .on_press(act(cx, |r| r.add_folder())),
+                        .on_press(act_cx(cx, |r, cx| r.add_folder(cx))),
                 ),
         );
     let keep_head = div()

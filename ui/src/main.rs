@@ -23,11 +23,19 @@ actions!(cleaner, [Quit, CloseWindow, OpenSettings, Back]);
 /// Where the traffic lights sit, centered in the 44px title bar.
 const LIGHTS_AT: (f32, f32) = (16., 15.);
 
+/// Quit, close and settings. GPUI resolves "secondary" only when loading a
+/// keymap file, so each OS names its own modifier.
+#[cfg(target_os = "macos")]
+const KEYS: [&str; 3] = ["cmd-q", "cmd-w", "cmd-,"];
+#[cfg(target_os = "linux")]
+const KEYS: [&str; 3] = ["ctrl-q", "ctrl-w", "ctrl-,"];
+
 fn bind(cx: &mut App) {
+    let [quit, close, settings] = KEYS;
     cx.bind_keys([
-        KeyBinding::new("cmd-q", Quit, None),
-        KeyBinding::new("cmd-w", CloseWindow, Some(KEY_CONTEXT)),
-        KeyBinding::new("cmd-,", OpenSettings, Some(KEY_CONTEXT)),
+        KeyBinding::new(quit, Quit, None),
+        KeyBinding::new(close, CloseWindow, Some(KEY_CONTEXT)),
+        KeyBinding::new(settings, OpenSettings, Some(KEY_CONTEXT)),
         KeyBinding::new("escape", Back, Some(KEY_CONTEXT)),
     ]);
     cx.on_action(|_: &Quit, cx| cx.quit());

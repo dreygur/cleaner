@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use super::chrome::{Free, Lead, card, footer, head, line_row, list_top, note};
-use crate::root::{Root, act};
+use crate::root::{Root, act, act_cx};
 use crate::theme::{self, MONO, c, gutter};
 use crate::view::{self, FailRow, FinishedView};
 use crate::widgets::{Button, Kind, Status, TagKind, mono, overline, segs, status, tag};
@@ -52,7 +52,7 @@ fn fail_row(f: &FailRow, i: usize, cx: &mut Context<Root>) -> impl IntoElement +
         )
         .child(
             Button::new(("show", i), view::SHOW_IN_FINDER, Kind::Ghost)
-                .on_press(act(cx, move |r| r.show(i))),
+                .on_press(act_cx(cx, move |r, cx| r.show(i, cx))),
         )
 }
 

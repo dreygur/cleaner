@@ -2,15 +2,15 @@
 //! engine child, turns clicks into state changes, and polls engine events.
 
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
+use std::process::Child;
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cleaner::settings::{CONFIG_PATH, Settings};
 use gpui::{
-    App, Context, FocusHandle, InteractiveElement, IntoElement, ParentElement, Render, Styled,
-    Task, Window, div, px,
+    App, Context, FocusHandle, InteractiveElement, IntoElement, ParentElement, PathPromptOptions,
+    Render, Styled, Task, Window, div, px,
 };
 
 use crate::engine::{self, Event};
@@ -38,18 +38,13 @@ pub fn home() -> String {
         .unwrap_or_default()
 }
 
-fn choose_folder() -> Option<PathBuf> {
-    let out = Command::new("osascript")
-        .args(["-e", "POSIX path of (choose folder)"])
-        .output()
-        .ok()?;
-    let path = String::from_utf8(out.stdout)
-        .ok()?
-        .trim()
-        .trim_end_matches('/')
-        .to_string();
-    (out.status.success() && !path.is_empty()).then(|| PathBuf::from(path))
-}
+/// One folder, picked in the platform's own dialog.
+const FOLDER_PROMPT: PathPromptOptions = PathPromptOptions {
+    files: false,
+    directories: true,
+    multiple: false,
+    prompt: None,
+};
 
 /// The window app keeps its palette next to the engine config, in a file
 /// of its own, so the config the command line shares stays untouched.
@@ -246,9 +241,9 @@ impl Root {
         self.start_delete(paths);
     }
 
-    pub fn show(&mut self, i: usize) {
+    pub fn show(&mut self, i: usize, cx: &mut Context<Self>) {
         if let Some(p) = self.app.failed().nth(i) {
-            let _ = Command::new("open").args(["-R", &p.path]).status();
+            cx.reveal_path(Path::new(&p.path));
         }
     }
 
@@ -271,16 +266,35 @@ impl Root {
         self.save();
     }
 
-    pub fn add_folder(&mut self) {
-        if self.config.is_none() {
-            return;
-        }
-        if let Some(dir) = choose_folder()
-            && !self.settings.extra_roots.contains(&dir)
-        {
+    fn add_root(&mut self, dir: PathBuf) {
+        if !self.settings.extra_roots.contains(&dir) {
             self.settings.extra_roots.push(dir);
             self.save();
         }
+    }
+
+    /// The dialog answers later, so the pick lands in a task.
+    pub fn add_folder(&mut self, cx: &mut Context<Self>) {
+        if self.config.is_none() {
+            return;
+        }
+        let picked = cx.prompt_for_paths(FOLDER_PROMPT);
+        cx.spawn(async move |this, cx| {
+            let dir = match picked.await {
+                Ok(Ok(Some(paths))) => paths.into_iter().next(),
+                Ok(Err(e)) => {
+                    eprintln!("[-] folder picker: {e}");
+                    None
+                }
+                _ => None,
+            };
+            let Some(dir) = dir else { return };
+            let _ = this.update(cx, |root, cx| {
+                root.add_root(dir);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     pub fn remove_keep(&mut self, i: usize) {
@@ -329,10 +343,15 @@ impl Root {
 
 /// Wraps a `Root` method as a widget action that re-renders afterwards.
 pub fn act(cx: &Context<Root>, f: impl Fn(&mut Root) + 'static) -> Act {
+    act_cx(cx, move |root, _| f(root))
+}
+
+/// Same as `act`, for methods that reach the platform through the context.
+pub fn act_cx(cx: &Context<Root>, f: impl Fn(&mut Root, &mut Context<Root>) + 'static) -> Act {
     let weak = cx.weak_entity();
     Rc::new(move |_: &mut Window, cx: &mut App| {
         let _ = weak.update(cx, |root, cx| {
-            f(root);
+            f(root, cx);
             cx.notify();
         });
     })

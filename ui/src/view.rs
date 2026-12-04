@@ -31,7 +31,10 @@ pub const NOTHING_DISK: &str = "Your disk has ";
 pub const NOTHING_TAIL: &str = " free.";
 pub const SEARCHED: &str = "SEARCHED";
 pub const SKIPPED: &str = "SKIPPED BY DESIGN";
+#[cfg(target_os = "macos")]
 pub const SKIPPED_TEXT: &str = "~/Library, media folders, hidden folders directly under a root, every .git, and network or read-only disks.";
+#[cfg(target_os = "linux")]
+pub const SKIPPED_TEXT: &str = "~/snap, media folders, hidden folders directly under a root, every .git, and network or read-only disks.";
 pub const RESCAN: &str = "Rescan";
 pub const CHANGE_FOLDERS: &str = "Change search folders";
 pub const SCAN_COMPLETE: &str = "SCAN COMPLETE";
@@ -60,22 +63,35 @@ pub const SCAN_AGAIN: &str = "Scan again";
 pub const QUIT: &str = "Quit";
 pub const WITH_ERRORS: &str = "FINISHED WITH ERRORS";
 pub const NOT_DELETED: &str = "Not deleted · ";
+#[cfg(target_os = "macos")]
 pub const SHOW_IN_FINDER: &str = "Show in Finder";
+#[cfg(target_os = "linux")]
+pub const SHOW_IN_FINDER: &str = "Show in folder";
 pub const RETRY_NOTE: &str = "Fix the cause, then retry only the folders that failed.";
 pub const WHERE_TITLE: &str = "Where Cleaner looks";
 pub const WHERE_LEAD: &str = "Changes apply on the next scan. They are saved to ";
 pub const CONFIG_FILE: &str = "~/.config/cleaner/config.toml";
 pub const WHERE_TAIL: &str = ", the same file the command line reads.";
 pub const SEARCH_FOLDERS: &str = "SEARCH FOLDERS";
+#[cfg(target_os = "macos")]
 pub const NEVER_SEARCHED: &str =
     "Network shares, read-only disk images and Time Machine disks are never searched.";
+#[cfg(target_os = "linux")]
+pub const NEVER_SEARCHED: &str =
+    "Network shares, read-only disks and backup disks are never searched.";
 pub const ADD_FOLDER: &str = "Add folder…";
 pub const ALWAYS_KEEP: &str = "Always keep";
 pub const NEVER_OFFERED: &str = "Never offered for deletion";
 pub const REMOVE: &str = "Remove";
 pub const APPEARANCE: &str = "APPEARANCE";
+#[cfg(target_os = "macos")]
 pub const APPEARANCE_NOTE: &str = "Applies at once. System follows the macOS appearance.";
+#[cfg(target_os = "linux")]
+pub const APPEARANCE_NOTE: &str = "Applies at once. System follows the desktop appearance.";
+#[cfg(target_os = "macos")]
 pub const LOCKED: &str = "Built in and locked: Documents, Desktop, Downloads, Pictures, Movies, Music, Library, Applications and Public are always refused, as are symlinks and disk roots.";
+#[cfg(target_os = "linux")]
+pub const LOCKED: &str = "Built in and locked: Documents, Desktop, Downloads, Pictures, Videos, Music, Templates, Public and snap are always refused, as are symlinks and disk roots.";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TargetRow {
