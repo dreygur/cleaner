@@ -22,8 +22,14 @@ const BAR_W: f32 = 180.;
 const SIZE_W: f32 = 92.;
 
 /// The app drawn title bar: the title centered between the traffic lights
-/// and Settings or Back on the right. Dragging it moves the window.
-pub fn title_bar(screen: Screen, cx: &mut Context<Root>) -> impl IntoElement {
+/// and Settings or Back on the right, then the window controls when the app
+/// draws its own frame. Dragging it moves the window.
+pub fn title_bar(
+    screen: Screen,
+    controls: Option<AnyElement>,
+    cx: &mut Context<Root>,
+) -> impl IntoElement {
+    let menu = controls.is_some();
     let title = if screen == Screen::Settings {
         view::SETTINGS
     } else {
@@ -60,6 +66,11 @@ pub fn title_bar(screen: Screen, cx: &mut Context<Root>) -> impl IntoElement {
                 window.start_window_move();
             }
         })
+        .when(menu, |d| {
+            d.on_mouse_down(MouseButton::Right, |e, window, _| {
+                window.show_window_menu(e.position)
+            })
+        })
         .child(
             div()
                 .absolute()
@@ -73,7 +84,7 @@ pub fn title_bar(screen: Screen, cx: &mut Context<Root>) -> impl IntoElement {
                 .child(title),
         )
         .child(div().flex_1())
-        .children(right.map(|r| {
+        .children(right.into_iter().chain(controls).map(|r| {
             div()
                 .relative()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

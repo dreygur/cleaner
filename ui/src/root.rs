@@ -362,6 +362,11 @@ impl Render for Root {
         theme::apply(self.theme, window.appearance());
         let screen = self.app.screen;
         let body = self.body(cx);
+        let tiling = screens::frame::client(window);
+        let controls = tiling.map(|_| screens::frame::controls(window).into_any_element());
+        let handles = tiling
+            .map(screens::frame::resize_handles)
+            .unwrap_or_default();
         div()
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
@@ -382,9 +387,10 @@ impl Render for Root {
             .text_color(c(theme::TEXT))
             .font_family(SANS)
             .text_size(px(14.))
-            .child(screens::title_bar(screen, cx))
+            .child(screens::title_bar(screen, controls, cx))
             .child(div().flex_1().min_h_0().flex().flex_col().child(body))
             .children(self.dock())
+            .children(handles)
     }
 }
 

@@ -53,6 +53,10 @@ fn window_options(cx: &App) -> WindowOptions {
             traffic_light_position: Some(point(px(LIGHTS_AT.0), px(LIGHTS_AT.1))),
         }),
         app_owns_titlebar_drag: true,
+        // macOS keeps its traffic lights; Linux compositors would add a
+        // second title bar above the app's own.
+        #[cfg(target_os = "linux")]
+        window_decorations: Some(gpui::WindowDecorations::Client),
         ..Default::default()
     }
 }

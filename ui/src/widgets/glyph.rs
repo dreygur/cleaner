@@ -28,6 +28,10 @@ const SLIDERS: &[&[(f32, f32)]] = &[
     &[(17., 16.), (20., 16.)],
 ];
 
+/// Window controls drawn when the compositor leaves decorations to the app.
+const MINIMIZE: &[&[(f32, f32)]] = &[&[(6., 12.), (18., 12.)]];
+const MAXIMIZE: &[&[(f32, f32)]] = &[&[(6., 6.), (18., 6.), (18., 18.), (6., 18.), (6., 6.)]];
+
 /// Set by the screenshot mode so spinners hold one frame.
 static FROZEN: AtomicBool = AtomicBool::new(false);
 
@@ -44,6 +48,8 @@ pub enum Glyph {
     Up,
     Spinner,
     Sliders,
+    Minimize,
+    Maximize,
 }
 
 fn lines(g: Glyph) -> &'static [&'static [(f32, f32)]] {
@@ -54,6 +60,8 @@ fn lines(g: Glyph) -> &'static [&'static [(f32, f32)]] {
         Glyph::Up => UP,
         Glyph::Spinner => FRAME,
         Glyph::Sliders => SLIDERS,
+        Glyph::Minimize => MINIMIZE,
+        Glyph::Maximize => MAXIMIZE,
     }
 }
 

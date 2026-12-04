@@ -5,6 +5,7 @@ mod chrome;
 mod confirm;
 mod deleting;
 mod finished;
+pub mod frame;
 mod nothing;
 mod review;
 mod scanning;
