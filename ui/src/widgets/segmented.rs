@@ -1,6 +1,6 @@
 use gpui::{
-    FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder, px,
+    AccessibleAction, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
+    StatefulInteractiveElement, Styled, Toggled, div, prelude::FluentBuilder, px,
 };
 
 use super::Act;
@@ -25,10 +25,14 @@ pub fn segmented(options: Vec<Segment>) -> impl IntoElement {
         .border_color(c(theme::LINE))
         .children(options.into_iter().map(|s| {
             let act = s.act;
+            let spoken_act = act.clone();
             let id = s.id;
             div()
                 .id(id)
                 .debug_selector(move || id.to_string())
+                .role(Role::RadioButton)
+                .aria_label(s.label)
+                .aria_toggled(if s.on { Toggled::True } else { Toggled::False })
                 .h(px(28.))
                 .px(px(10.))
                 .flex()
@@ -39,6 +43,9 @@ pub fn segmented(options: Vec<Segment>) -> impl IntoElement {
                 .text_color(c(if s.on { theme::TEXT } else { theme::TEXT_3 }))
                 .when(s.on, |d| d.bg(c(theme::RAISED)))
                 .on_click(move |_, window, cx| act(window, cx))
+                .on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
+                    spoken_act(window, cx)
+                })
                 .child(s.label)
         }))
 }

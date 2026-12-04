@@ -2,9 +2,9 @@
 //! headers, group rows and the footer.
 
 use gpui::{
-    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder,
-    px,
+    AccessibleAction, AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement,
+    MouseButton, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder, px,
 };
 
 use crate::root::{Root, act};
@@ -42,7 +42,7 @@ pub fn title_bar(
                 .into_any_element(),
         ),
         Screen::Scanning | Screen::Nothing | Screen::Review => Some(
-            Button::icon("settings", Glyph::Sliders)
+            Button::icon("settings", Glyph::Sliders, view::SETTINGS)
                 .on_press(act(cx, |r| r.app.open_settings()))
                 .into_any_element(),
         ),
@@ -312,6 +312,9 @@ pub fn group(
     div()
         .id(("group", i))
         .debug_selector(move || format!("group-{i}"))
+        .role(Role::Button)
+        .aria_label(g.name.clone())
+        .aria_expanded(g.open)
         .flex_none()
         .h(px(64.))
         .px(px(16.))
@@ -327,9 +330,14 @@ pub fn group(
                     root.app.toggle_open(i);
                     cx.notify();
                 }))
+                .on_a11y_action(AccessibleAction::Click, {
+                    let open = act(cx, move |r| r.app.toggle_open(i));
+                    move |_, window, cx| open(window, cx)
+                })
                 .child(Checkbox::new(
                     ("group-check", i),
                     g.check,
+                    g.name.clone(),
                     act(cx, move |r| r.app.toggle_group(i)),
                 ))
         })
@@ -375,6 +383,7 @@ pub fn target(
         .child(Checkbox::new(
             ("target", i * 10_000 + j),
             value,
+            t.path.clone(),
             act(cx, move |r| r.app.toggle_target(i, j)),
         ))
         .child(mono(t.path.clone()).flex_1().min_w_0().truncate())

@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, FocusHandle, FontWeight, Hsla, InteractiveElement, IntoElement, KeyDownEvent,
-    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div,
-    prelude::FluentBuilder, px,
+    AccessibleAction, App, ElementId, FocusHandle, FontWeight, Hsla, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 
 use super::Act;
@@ -81,11 +81,12 @@ impl Button {
         }
     }
 
-    /// A square ghost button showing a glyph instead of a label.
-    pub fn icon(id: impl Into<ElementId>, glyph: Glyph) -> Self {
+    /// A square ghost button showing a glyph instead of a label. The label
+    /// is still what a screen reader announces.
+    pub fn icon(id: impl Into<ElementId>, glyph: Glyph, label: impl Into<SharedString>) -> Self {
         Self {
             icon: Some(glyph),
-            ..Self::new(id, "", Kind::Ghost)
+            ..Self::new(id, label, Kind::Ghost)
         }
     }
 
@@ -115,6 +116,8 @@ impl RenderOnce for Button {
         div()
             .id(self.id)
             .debug_selector(|| selector)
+            .role(Role::Button)
+            .aria_label(self.label.clone())
             .track_focus(&focus)
             .h(px(BUTTON_H))
             .map(|d| {
@@ -143,6 +146,7 @@ impl RenderOnce for Button {
             .focus_visible(|s| s.border_color(c(theme::INFO)))
             .when_some(act, |d, act| {
                 let key_act = Rc::clone(&act);
+                let spoken_act = Rc::clone(&act);
                 d.cursor_pointer()
                     .hover(move |s| s.bg(hover_fill).border_color(hover_line))
                     .on_click(move |_, window, cx| {
@@ -154,6 +158,9 @@ impl RenderOnce for Button {
                             cx.stop_propagation();
                             key_act(window, cx);
                         }
+                    })
+                    .on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
+                        spoken_act(window, cx)
                     })
             })
             .map(|d| match self.icon {

@@ -21,6 +21,10 @@ const EDGE: f32 = 5.;
 /// Side of the square resize handle in each corner.
 const CORNER: f32 = 12.;
 
+const MINIMIZE: &str = "Minimize";
+const MAXIMIZE: &str = "Maximize";
+const CLOSE: &str = "Close";
+
 /// Tiling for a window that draws its own frame, or None when the
 /// compositor or the OS draws it.
 pub fn client(window: &Window) -> Option<Tiling> {
@@ -42,13 +46,17 @@ pub fn controls(window: &Window) -> impl IntoElement {
         .items_center()
         .when(can.minimize, |d| {
             d.child(
-                Button::icon("minimize", Glyph::Minimize).on_press(press(|w| w.minimize_window())),
+                Button::icon("minimize", Glyph::Minimize, MINIMIZE)
+                    .on_press(press(|w| w.minimize_window())),
             )
         })
         .when(can.maximize, |d| {
-            d.child(Button::icon("maximize", Glyph::Maximize).on_press(press(|w| w.zoom_window())))
+            d.child(
+                Button::icon("maximize", Glyph::Maximize, MAXIMIZE)
+                    .on_press(press(|w| w.zoom_window())),
+            )
         })
-        .child(Button::icon("close", Glyph::Cross).on_press(press(|w| w.remove_window())))
+        .child(Button::icon("close", Glyph::Cross, CLOSE).on_press(press(|w| w.remove_window())))
 }
 
 fn handle(edge: ResizeEdge, cursor: CursorStyle) -> gpui::Div {

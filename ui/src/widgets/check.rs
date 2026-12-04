@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    RenderOnce, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+    AccessibleAction, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Toggled,
+    Window, div, prelude::FluentBuilder, px,
 };
 
 use super::Act;
@@ -13,11 +14,19 @@ use crate::theme::{self, c};
 const SPACE: &str = "space";
 const BOX: f32 = 16.;
 
+/// What a screen reader is told about a toggle: its role, name and state.
+struct Spoken {
+    role: Role,
+    label: SharedString,
+    state: Toggled,
+}
+
 /// Click and Space run `act`; the element keeps its focus handle across
 /// frames under `id`.
 fn toggling(
     id: ElementId,
     act: Act,
+    spoken: Spoken,
     window: &mut Window,
     cx: &mut App,
 ) -> gpui::Stateful<gpui::Div> {
@@ -26,10 +35,14 @@ fn toggling(
         .read(cx)
         .clone();
     let key_act = Rc::clone(&act);
+    let spoken_act = Rc::clone(&act);
     let selector = id.to_string();
     div()
         .id(id)
         .debug_selector(|| selector)
+        .role(spoken.role)
+        .aria_label(spoken.label)
+        .aria_toggled(spoken.state)
         .track_focus(&focus)
         .flex_none()
         .cursor_pointer()
@@ -43,6 +56,9 @@ fn toggling(
                 key_act(window, cx);
             }
         })
+        .on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
+            spoken_act(window, cx)
+        })
 }
 
 /// 16px square box: empty, ticked, or a bar when some of a group is picked.
@@ -50,14 +66,21 @@ fn toggling(
 pub struct Checkbox {
     id: ElementId,
     value: Check,
+    label: SharedString,
     act: Act,
 }
 
 impl Checkbox {
-    pub fn new(id: impl Into<ElementId>, value: Check, act: Act) -> Self {
+    pub fn new(
+        id: impl Into<ElementId>,
+        value: Check,
+        label: impl Into<SharedString>,
+        act: Act,
+    ) -> Self {
         Self {
             id: id.into(),
             value,
+            label: label.into(),
             act,
         }
     }
@@ -66,7 +89,17 @@ impl Checkbox {
 impl RenderOnce for Checkbox {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let on = self.value != Check::None;
-        toggling(self.id, self.act, window, cx)
+        let state = match self.value {
+            Check::None => Toggled::False,
+            Check::Some => Toggled::Mixed,
+            Check::All => Toggled::True,
+        };
+        let spoken = Spoken {
+            role: Role::CheckBox,
+            label: self.label,
+            state,
+        };
+        toggling(self.id, self.act, spoken, window, cx)
             .size(px(BOX))
             .flex()
             .items_center()
@@ -89,14 +122,21 @@ impl RenderOnce for Checkbox {
 pub struct Switch {
     id: ElementId,
     on: bool,
+    label: SharedString,
     act: Act,
 }
 
 impl Switch {
-    pub fn new(id: impl Into<ElementId>, on: bool, act: Act) -> Self {
+    pub fn new(
+        id: impl Into<ElementId>,
+        on: bool,
+        label: impl Into<SharedString>,
+        act: Act,
+    ) -> Self {
         Self {
             id: id.into(),
             on,
+            label: label.into(),
             act,
         }
     }
@@ -105,7 +145,12 @@ impl Switch {
 impl RenderOnce for Switch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let on = self.on;
-        toggling(self.id, self.act, window, cx)
+        let spoken = Spoken {
+            role: Role::Switch,
+            label: self.label,
+            state: if on { Toggled::True } else { Toggled::False },
+        };
+        toggling(self.id, self.act, spoken, window, cx)
             .w(px(30.))
             .h(px(16.))
             .p(px(2.))

@@ -24,6 +24,7 @@ fn folder_row(r: &FolderRow, i: usize, cx: &mut Context<Root>) -> impl IntoEleme
         .child(Switch::new(
             ("root", i),
             r.on,
+            r.path.clone(),
             act(cx, move |root| root.toggle_root(i)),
         ))
         .child(

@@ -1,5 +1,5 @@
 use gpui::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
     StatefulInteractiveElement, Styled, div, px,
 };
 
@@ -16,6 +16,8 @@ const LIST_MAX_H: f32 = 260.;
 pub fn confirm(m: &ConfirmView, cx: &mut Context<Root>) -> impl IntoElement {
     let dialog = div()
         .id("confirm")
+        .role(Role::AlertDialog)
+        .aria_label(m.title.clone())
         .w(px(DIALOG_W))
         .p(px(24.))
         .flex()

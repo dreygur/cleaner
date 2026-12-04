@@ -68,10 +68,18 @@ fn window_options(cx: &App) -> WindowOptions {
     }
 }
 
+/// Without an accessibility tree on macOS: GPUI crashes on window close on
+/// macOS 27.0.1 while VoiceOver is attached. Linux exposes it over AT-SPI.
+fn application() -> gpui::Application {
+    let platform = gpui_platform::current_platform(false);
+    if cfg!(target_os = "macos") {
+        return gpui::Application::new_inaccessible(platform);
+    }
+    gpui::Application::with_platform(platform)
+}
+
 fn run() {
-    // Without an accessibility tree: GPUI crashes on window close on macOS
-    // 27.0.1 while VoiceOver is attached.
-    gpui::Application::new_inaccessible(gpui_platform::current_platform(false))
+    application()
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
             theme::load_fonts(cx);
